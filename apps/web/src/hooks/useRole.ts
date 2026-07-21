@@ -14,5 +14,6 @@ export function useRole() {
       currentUser?.role === Role.AGENT || currentUser?.role === Role.ADMIN,
     canUseStaffFilters:
       currentUser?.role === Role.AGENT || currentUser?.role === Role.ADMIN,
+    canManageAgents: currentUser?.role === Role.ADMIN,
   };
 }

@@ -22,7 +22,9 @@ erDiagram
     uuid id PK
     string name
     string email UK
+    string passwordHash
     enum role
+    boolean isActive
     datetime createdAt
     datetime updatedAt
   }
@@ -85,10 +87,12 @@ erDiagram
 
 | Field | Type | Constraints | Notes |
 |-------|------|-------------|-------|
-| `id` | `UUID` | PK, default `gen_random_uuid()` | Stable identity for `X-User-Id` |
+| `id` | `UUID` | PK, default `gen_random_uuid()` | Stable identity; JWT `sub` claim |
 | `name` | `VARCHAR(100)` | NOT NULL | Display name |
-| `email` | `VARCHAR(255)` | NOT NULL, UNIQUE | Login-ready; unique index |
+| `email` | `VARCHAR(255)` | NOT NULL, UNIQUE | Login identifier; stored lowercase |
+| `passwordHash` | `VARCHAR(255)` | NOT NULL | bcrypt hash; never returned by API |
 | `role` | `Role` enum | NOT NULL | Authorization source of truth |
+| `isActive` | `BOOLEAN` | NOT NULL, default `true` | `false` = deactivated (removed agents cannot log in) |
 | `createdAt` | `TIMESTAMPTZ` | NOT NULL, default `now()` | |
 | `updatedAt` | `TIMESTAMPTZ` | NOT NULL, auto-updated | |
 

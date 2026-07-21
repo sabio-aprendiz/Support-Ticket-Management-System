@@ -1,5 +1,5 @@
 import type { CreateTicketInput, UpdateTicketInput } from '@stms/shared';
-import { apiRequest, type GetUserId } from '@/api/client';
+import { apiRequest, type GetAccessToken } from '@/api/client';
 import type {
   PaginatedResponse,
   TicketDetailResponse,
@@ -21,28 +21,28 @@ function buildQuery(filters: TicketListFilters): string {
   return query ? `?${query}` : '';
 }
 
-export function createTicketsApi(getUserId: GetUserId) {
+export function createTicketsApi(getAccessToken: GetAccessToken) {
   return {
     list(filters: TicketListFilters = {}) {
       return apiRequest<PaginatedResponse<TicketResponse>>(
         `/tickets${buildQuery(filters)}`,
-        getUserId,
+        getAccessToken,
       );
     },
 
     getById(id: string) {
-      return apiRequest<TicketDetailResponse>(`/tickets/${id}`, getUserId);
+      return apiRequest<TicketDetailResponse>(`/tickets/${id}`, getAccessToken);
     },
 
     create(input: CreateTicketInput) {
-      return apiRequest<TicketResponse>('/tickets', getUserId, {
+      return apiRequest<TicketResponse>('/tickets', getAccessToken, {
         method: 'POST',
         body: JSON.stringify(input),
       });
     },
 
     update(id: string, input: UpdateTicketInput) {
-      return apiRequest<TicketResponse>(`/tickets/${id}`, getUserId, {
+      return apiRequest<TicketResponse>(`/tickets/${id}`, getAccessToken, {
         method: 'PATCH',
         body: JSON.stringify(input),
       });

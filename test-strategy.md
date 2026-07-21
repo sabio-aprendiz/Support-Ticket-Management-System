@@ -7,6 +7,8 @@
 
 Testing approach for backend API, state machine, RBAC, and frontend components. Targets [acceptance-criteria.md](./acceptance-criteria.md) AC-1 through AC-14.
 
+> **Auth tests:** Integration suite includes `auth.test.ts` (login, register, `/auth/me`) and `users.management.test.ts` (admin agent CRUD, ticket reassignment). Tests authenticate via `X-User-Id` helper; production uses JWT.
+
 ---
 
 ## 1. Test Pyramid

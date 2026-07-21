@@ -5,6 +5,8 @@
 **Date:** 2026-07-21  
 **Status:** Complete — All phases delivered (2026-07-21)
 
+> **Post-MVP update (auth & user management):** The system now uses JWT login (`POST /auth/login`), self-registration (`POST /auth/register` for Customer/Agent), and admin agent management (`/agents` UI, `POST/DELETE /users/agents`). See [api-contract.md](./api-contract.md) and [ui-flow.md](./ui-flow.md). The original `X-User-Id` demo auth remains available for integration tests only.
+
 ---
 
 ## 1. Problem Statement

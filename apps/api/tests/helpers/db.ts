@@ -1,6 +1,9 @@
 import { PrismaClient, Priority, Role, Status } from '@prisma/client';
+import bcrypt from 'bcryptjs';
 
 export const prisma = new PrismaClient();
+
+const TEST_PASSWORD_HASH = bcrypt.hashSync('password123', 10);
 
 export async function truncateTables(): Promise<void> {
   await prisma.$executeRawUnsafe('TRUNCATE TABLE comments, tickets, users RESTART IDENTITY CASCADE');
@@ -21,30 +24,40 @@ export async function seedUsers(): Promise<void> {
         id: USER_IDS.ADMIN,
         name: 'Alex Admin',
         email: 'alex.admin@stms.demo',
+        passwordHash: TEST_PASSWORD_HASH,
+        isActive: true,
         role: Role.ADMIN,
       },
       {
         id: USER_IDS.AGENT,
         name: 'Jordan Agent',
         email: 'jordan.agent@stms.demo',
+        passwordHash: TEST_PASSWORD_HASH,
+        isActive: true,
         role: Role.AGENT,
       },
       {
         id: USER_IDS.AGENT_2,
         name: 'Riley Agent',
         email: 'riley.agent@stms.demo',
+        passwordHash: TEST_PASSWORD_HASH,
+        isActive: true,
         role: Role.AGENT,
       },
       {
         id: USER_IDS.CUSTOMER,
         name: 'Sam Customer',
         email: 'sam.customer@stms.demo',
+        passwordHash: TEST_PASSWORD_HASH,
+        isActive: true,
         role: Role.CUSTOMER,
       },
       {
         id: USER_IDS.CUSTOMER_2,
         name: 'Casey Customer',
         email: 'casey.customer@stms.demo',
+        passwordHash: TEST_PASSWORD_HASH,
+        isActive: true,
         role: Role.CUSTOMER,
       },
     ],

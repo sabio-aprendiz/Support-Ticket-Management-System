@@ -19,6 +19,10 @@ export class AuthorizationService {
     return this.canViewAllTickets(user);
   }
 
+  canManageAgents(user: AuthUser): boolean {
+    return user.role === Role.ADMIN;
+  }
+
   canUpdatePriority(user: AuthUser): boolean {
     return user.role === Role.ADMIN || user.role === Role.AGENT;
   }

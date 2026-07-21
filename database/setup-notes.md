@@ -108,17 +108,20 @@ cp apps/api/.env.example apps/api/.env
 # Generate client, apply migrations, seed
 cd apps/api
 npx prisma generate
-npx prisma migrate dev        # development: creates/applies migrations
+npx prisma migrate deploy    # development/CI: apply pending migrations
 npx prisma db seed            # seed development data
 ```
 
 Root workspace scripts:
 
 ```bash
-npm run db:migrate    # prisma migrate dev (apps/api)
+npm run db:generate   # prisma generate (apps/api)
+npm run db:migrate    # prisma migrate dev (apps/api) — interactive; creates new migrations
 npm run db:seed       # prisma db seed
 npm run db:reset      # prisma migrate reset --force (destroys dev data)
 ```
+
+For applying existing migrations without prompts, use `npx prisma migrate deploy` from `apps/api`.
 
 For CI / test database:
 
@@ -166,7 +169,7 @@ Expected seed counts: 5 users (1 Admin, 2 Agents, 2 Customers), 8 tickets, 6 com
 
 | File | Purpose |
 |------|---------|
-| `apps/api/.env` | Dev `DATABASE_URL`, `PORT`, `LOG_LEVEL` |
+| `apps/api/.env` | Dev `DATABASE_URL`, `PORT`, `LOG_LEVEL`, `JWT_SECRET`, `CORS_ORIGIN` |
 | `apps/api/.env.test` | Test `DATABASE_URL` (or set in Vitest config) |
 | `apps/api/.env.example` | Committed template without secrets |
 
@@ -178,6 +181,7 @@ PORT=3001
 DATABASE_URL="postgresql://stms:stms_dev@localhost:5432/stms_dev?schema=public"
 LOG_LEVEL=info
 CORS_ORIGIN=http://localhost:5173
+JWT_SECRET=stms-dev-jwt-secret-change-in-production
 ```
 
 ---
@@ -193,6 +197,8 @@ CORS_ORIGIN=http://localhost:5173
 | Migration conflicts (dev) | `npx prisma migrate reset` (destroys dev data) |
 | Port 5432 already in use | Stop other PostgreSQL instances or map Docker to `-p 5433:5432` and update URL |
 | Prisma client out of date | Run `npx prisma generate` after schema changes |
+| Registration 500 / `is_active` missing | Run `npm run db:generate` then `npx prisma migrate deploy`; if migrate hangs, stop stuck `prisma migrate dev` processes and retry |
+| `prisma migrate` advisory lock timeout | Kill orphaned `prisma migrate dev` / schema-engine processes; then `npx prisma migrate deploy` |
 | Test pollution | Ensure tests use `stms_test`, not `stms_dev`; truncate between suites |
 
 ---

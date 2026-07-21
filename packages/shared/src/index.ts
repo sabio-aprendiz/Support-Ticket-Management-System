@@ -38,3 +38,14 @@ export {
   listUsersQuerySchema,
   type ListUsersQuery,
 } from './schemas/user.js';
+
+export {
+  loginSchema,
+  registerSchema,
+  createAgentSchema,
+  removeAgentSchema,
+  type LoginInput,
+  type RegisterInput,
+  type CreateAgentInput,
+  type RemoveAgentInput,
+} from './schemas/auth.js';

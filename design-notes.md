@@ -221,24 +221,23 @@ sequenceDiagram
 
 ### Middleware Order (per route group)
 
-1. **`authMiddleware`** — Reads `X-User-Id`, loads user from DB, attaches `req.user`. Missing or unknown ID → `401 UNAUTHORIZED`.
+1. **`authMiddleware`** — Validates `Authorization: Bearer <jwt>` (or `X-User-Id` in integration tests). Loads active user from DB, attaches `req.user`. Missing, invalid, or inactive user → `401 UNAUTHORIZED`.
 2. **`validateMiddleware(schema)`** — Validates `body`, `query`, and/or `params` via shared Zod schemas. Failure → `400 VALIDATION_ERROR` with `details: [{ path, message }]`.
 3. **Controller handler** — Thin; delegates to service.
 4. **`errorHandler`** (global, last) — Maps `AppError` subclasses to HTTP status and consistent JSON shape.
 
-### Auth Stub Interface (auth-ready)
+### Authentication
+
+JWT-based auth with `POST /api/v1/auth/login`, `POST /api/v1/auth/register`, and `GET /api/v1/auth/me`. Passwords stored as bcrypt hashes. Removed agents are soft-deleted via `isActive: false`. Admin agent management at `DELETE /api/v1/users/agents/:id` with ticket reassignment strategies (`distribute` | `unassign`).
 
 ```typescript
-// Conceptual — implemented in Phase 3
+// auth.ts exports authenticate(); validates JWT and attaches req.user
 interface AuthContext {
   userId: string;
   role: Role;
   email: string;
   name: string;
 }
-
-// auth.ts exports authenticate(); future JWT middleware swaps in
-// without changing controllers or services.
 ```
 
 ---

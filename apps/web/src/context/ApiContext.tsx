@@ -14,21 +14,21 @@ interface ApiContextValue {
 const ApiContext = createContext<ApiContextValue | null>(null);
 
 export function ApiProvider({ children }: { children: ReactNode }) {
-  const { userId } = useAuth();
+  const { token } = useAuth();
   const queryClient = useQueryClient();
 
   const api = useMemo(() => {
-    const getUserId = () => userId;
+    const getAccessToken = () => token;
     return {
-      tickets: createTicketsApi(getUserId),
-      comments: createCommentsApi(getUserId),
-      users: createUsersApi(getUserId),
+      tickets: createTicketsApi(getAccessToken),
+      comments: createCommentsApi(getAccessToken),
+      users: createUsersApi(getAccessToken),
     };
-  }, [userId]);
+  }, [token]);
 
   useEffect(() => {
     void queryClient.invalidateQueries();
-  }, [userId, queryClient]);
+  }, [token, queryClient]);
 
   return <ApiContext.Provider value={api}>{children}</ApiContext.Provider>;
 }

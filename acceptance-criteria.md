@@ -8,6 +8,8 @@ Each criterion is **testable**, maps to functional/non-functional requirements i
 
 **Legend:** FR = Functional Requirement, NFR = Non-Functional Requirement
 
+> **Post-MVP auth criteria (implemented):** Authentication uses JWT (`Authorization: Bearer`). Criteria referencing `X-User-Id` apply equivalently to Bearer tokens in production; tests may still use `X-User-Id`. Additional behaviors: register (Customer/Agent), admin create/remove agents, ticket reassignment on agent removal. See [api-contract.md](./api-contract.md) sections 5.8–5.13.
+
 ---
 
 ## AC-1: Ticket Creation

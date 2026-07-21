@@ -1,6 +1,9 @@
 import { PrismaClient, Priority, Role, Status } from '@prisma/client';
+import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
+
+const DEMO_PASSWORD = 'password123';
 
 const users = [
   {
@@ -175,11 +178,13 @@ const comments = [
 ];
 
 async function main() {
+  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
+
   for (const user of users) {
     await prisma.user.upsert({
       where: { id: user.id },
-      update: user,
-      create: user,
+      update: { ...user, passwordHash, isActive: true },
+      create: { ...user, passwordHash, isActive: true },
     });
   }
 
@@ -200,6 +205,7 @@ async function main() {
   }
 
   console.log(`Seeded ${users.length} users, ${tickets.length} tickets, ${comments.length} comments`);
+  console.log(`Demo password for all users: ${DEMO_PASSWORD}`);
 }
 
 main()

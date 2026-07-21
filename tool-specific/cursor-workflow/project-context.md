@@ -14,7 +14,7 @@
 |----------|-------|
 | User roles | Admin, Agent, Customer |
 | Repo layout | Monorepo: `apps/api`, `apps/web`, `packages/shared` |
-| Authentication | Auth-ready; demo via `X-User-Id` header |
+| Authentication | JWT (`Authorization: Bearer`); login, register, admin agent management |
 | Database | PostgreSQL via Prisma |
 | API prefix | `/api/v1` (recommended, confirm in Phase 2) |
 

@@ -2,8 +2,10 @@ import { Router } from 'express';
 import {
   createCommentSchema,
   createTicketSchema,
+  createAgentSchema,
   listTicketsQuerySchema,
   listUsersQuerySchema,
+  removeAgentSchema,
   updateTicketSchema,
   uuidParamSchema,
 } from '@stms/shared';
@@ -12,9 +14,14 @@ import {
   createTicket,
   getTicket,
   listTickets,
-  listUsers,
   updateTicket,
 } from '../controllers/index.js';
+import {
+  createAgent,
+  listAgents,
+  listUsers,
+  removeAgent,
+} from '../controllers/user.controller.js';
 import { authenticate } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 
@@ -38,5 +45,13 @@ ticketsRouter.post(
 
 const usersRouter = Router();
 usersRouter.get('/', authenticate, validate({ query: listUsersQuerySchema }), listUsers);
+usersRouter.get('/agents', authenticate, listAgents);
+usersRouter.post('/agents', authenticate, validate({ body: createAgentSchema }), createAgent);
+usersRouter.delete(
+  '/agents/:id',
+  authenticate,
+  validate({ params: uuidParamSchema, body: removeAgentSchema }),
+  removeAgent,
+);
 
 export { ticketsRouter, usersRouter };

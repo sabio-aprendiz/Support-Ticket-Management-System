@@ -2,54 +2,127 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
-import {
-  AUTH_STORAGE_KEY,
-  DEFAULT_USER_ID,
-  DEMO_USERS,
-  type DemoUser,
-} from '@/constants/demoUsers';
+import { getMeRequest, loginRequest, registerRequest } from '@/api/auth';
+import type { RegisterInput } from '@stms/shared';
+import { TOKEN_STORAGE_KEY } from '@/constants/auth';
+import type { UserSummary } from '@/types/api';
+
+export interface AuthTestOverrides {
+  currentUser: UserSummary;
+  token?: string | null;
+}
 
 interface AuthContextValue {
-  currentUser: DemoUser | null;
-  setCurrentUserId: (userId: string) => void;
+  currentUser: UserSummary | null;
   userId: string | null;
-  demoUsers: DemoUser[];
+  token: string | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (input: RegisterInput) => Promise<void>;
+  logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function readStoredUserId(): string {
+function readStoredToken(): string | null {
   if (typeof window === 'undefined') {
-    return DEFAULT_USER_ID;
+    return null;
   }
-  return localStorage.getItem(AUTH_STORAGE_KEY) ?? DEFAULT_USER_ID;
+  return localStorage.getItem(TOKEN_STORAGE_KEY);
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [userId, setUserId] = useState<string>(() => readStoredUserId());
+export function AuthProvider({
+  children,
+  testOverrides,
+}: {
+  children: ReactNode;
+  testOverrides?: AuthTestOverrides;
+}) {
+  const [token, setToken] = useState<string | null>(() =>
+    testOverrides ? (testOverrides.token ?? 'test-token') : readStoredToken(),
+  );
+  const [currentUser, setCurrentUser] = useState<UserSummary | null>(
+    testOverrides?.currentUser ?? null,
+  );
+  const [isLoading, setIsLoading] = useState(!testOverrides && Boolean(readStoredToken()));
 
-  const setCurrentUserId = useCallback((nextUserId: string) => {
-    setUserId(nextUserId);
-    localStorage.setItem(AUTH_STORAGE_KEY, nextUserId);
+  useEffect(() => {
+    if (testOverrides) {
+      return;
+    }
+
+    if (!token) {
+      setCurrentUser(null);
+      setIsLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    void getMeRequest(token)
+      .then((user) => {
+        if (!cancelled) {
+          setCurrentUser(user);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          localStorage.removeItem(TOKEN_STORAGE_KEY);
+          setToken(null);
+          setCurrentUser(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [testOverrides, token]);
+
+  const login = useCallback(async (email: string, password: string) => {
+    const result = await loginRequest(email, password);
+    localStorage.setItem(TOKEN_STORAGE_KEY, result.token);
+    setToken(result.token);
+    setCurrentUser(result.user);
+    setIsLoading(false);
   }, []);
 
-  const currentUser = useMemo(
-    () => DEMO_USERS.find((user) => user.id === userId) ?? null,
-    [userId],
-  );
+  const register = useCallback(async (input: RegisterInput) => {
+    const result = await registerRequest(input);
+    localStorage.setItem(TOKEN_STORAGE_KEY, result.token);
+    setToken(result.token);
+    setCurrentUser(result.user);
+    setIsLoading(false);
+  }, []);
+
+  const logout = useCallback(() => {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    setToken(null);
+    setCurrentUser(null);
+  }, []);
 
   const value = useMemo(
     () => ({
       currentUser,
-      setCurrentUserId,
-      userId,
-      demoUsers: DEMO_USERS,
+      userId: currentUser?.id ?? null,
+      token,
+      isAuthenticated: Boolean(currentUser && token),
+      isLoading,
+      login,
+      register,
+      logout,
     }),
-    [currentUser, setCurrentUserId, userId],
+    [currentUser, token, isLoading, login, register, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

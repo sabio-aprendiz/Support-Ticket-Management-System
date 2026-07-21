@@ -30,25 +30,40 @@ A full-stack support ticket management application built with React, Express, Ty
 
 | Role | Capabilities |
 |------|-------------|
-| **Admin** | Full access to all tickets, assignments, and users |
+| **Admin** | Full access to all tickets; manage agents (add/remove with ticket reassignment); assign tickets |
 | **Agent** | Manage and assign any ticket; update status and priority |
 | **Customer** | Create tickets; view and comment on own tickets only |
 
-## Authentication (MVP)
+## Authentication
 
-The API is **auth-ready** but uses a demo header for identity:
+Users sign in with **email and password**. The API returns a JWT used as `Authorization: Bearer <token>` on protected requests.
 
-```
-X-User-Id: <seeded-user-uuid>
-```
+- **Register** at `/register` as a Customer or Agent
+- **Admin** can add/remove agents at `/agents`
+- When removing an agent, choose to **distribute** open tickets to other agents or **unassign** them for manual reassignment
 
-Demo user IDs (from seed):
+Demo accounts (password for all: `password123`):
 
-| Role | ID |
-|------|-----|
-| ADMIN | `a0000001-0001-4001-8001-000000000001` |
-| AGENT | `a0000002-0002-4002-8002-000000000002` |
-| CUSTOMER | `c0000001-0001-4001-8001-000000000001` |
+| Role | Email |
+|------|-------|
+| ADMIN | `alex.admin@stms.demo` |
+| AGENT | `jordan.agent@stms.demo` |
+| AGENT | `riley.agent@stms.demo` |
+| CUSTOMER | `sam.customer@stms.demo` |
+| CUSTOMER | `casey.customer@stms.demo` |
+
+After login, the UI shows only actions and data allowed for that role (customers see their own tickets; agents/admins see staff filters and assignment controls).
+
+### Web routes
+
+| Path | Access | Description |
+|------|--------|-------------|
+| `/login` | Public | Sign in with email and password |
+| `/register` | Public | Self-register as Customer or Agent |
+| `/tickets` | Authenticated | Ticket list (scoped by role) |
+| `/tickets/new` | Authenticated | Create a new ticket |
+| `/tickets/:id` | Authenticated | Ticket detail, comments, updates |
+| `/agents` | Admin only | Add/remove agents; configure ticket reassignment on removal |
 
 ## Getting Started
 
@@ -62,40 +77,47 @@ Demo user IDs (from seed):
 ### Installation
 
 ```bash
-# Clone and install dependencies (requires Node 20+)
+# 1. Clone the repository
 git clone <repo-url>
 cd support-ticket-management-system
+
+# 2. Use Node.js 20+ (required — older versions break install and Prisma)
+nvm use 20   # or: nvm install 20 && nvm use 20
+
+# 3. Install dependencies
 npm install
 
-# Configure environment
+# 4. Configure environment
 cp apps/api/.env.example apps/api/.env
-# Edit DATABASE_URL if needed (default: postgresql://stms:stms_dev@localhost:5432/stms_dev)
+cp apps/web/.env.example apps/web/.env
+# Edit apps/api/.env if needed (default DATABASE_URL: postgresql://stms:stms_dev@localhost:5432/stms_dev)
 
-# Database setup
+# 5. Generate Prisma client (required before first run)
+npm run db:generate
+
+# 6. Database setup (PostgreSQL must be running — see database/setup-notes.md)
 npm run db:migrate
 npm run db:seed
 
-# Start API dev server
+# 7. Start the API dev server
 npm run dev
 
-# Start frontend dev server (separate terminal)
+# 8. Start the frontend dev server (separate terminal, API must be running)
 npm run dev:web
 ```
 
 The API runs at `http://localhost:3001`. Health check: `GET /health`.  
-The web app runs at `http://localhost:5173`.
+The web app runs at `http://localhost:5173`. Sign in at `/login` or register at `/register`.
 
-### Frontend Setup
+### Troubleshooting
 
-```bash
-# Configure frontend environment
-cp apps/web/.env.example apps/web/.env
-
-# Start frontend (API must be running for live data)
-npm run dev:web
-```
-
-Use the **Demo User** dropdown in the app header to switch between Admin, Agent, and Customer roles.
+| Symptom | Fix |
+|---------|-----|
+| `tsx: command not found` or `vite: command not found` | Run `nvm use 20`, then `npm install` from the repo root |
+| `@prisma/client did not initialize yet` | Run `npm run db:generate` |
+| `EADDRINUSE` on port 3001 | Stop the existing process: `lsof -ti :3001 | xargs kill` |
+| Database connection errors | Ensure PostgreSQL is running and `DATABASE_URL` in `apps/api/.env` is correct |
+| Registration returns 500 / unexpected error | Run `npm run db:generate`, then apply migrations: `cd apps/api && npx prisma migrate deploy`. If migrate hangs, stop stuck Prisma processes and retry |
 
 ### Running Tests
 
@@ -121,7 +143,8 @@ npm run test:coverage
 | `PORT` | api | `3001` | API server port |
 | `LOG_LEVEL` | api | `info` | Log verbosity |
 | `CORS_ORIGIN` | api | `http://localhost:5173` | Allowed frontend origin |
-| `VITE_API_BASE_URL` | web | `http://localhost:3001/api/v1` | API base URL (Phase 4) |
+| `JWT_SECRET` | api | `stms-dev-jwt-secret-change-in-production` | Secret for signing auth tokens (min 16 chars; **change in production**) |
+| `VITE_API_BASE_URL` | web | `http://localhost:3001/api/v1` | API base URL |
 
 ## Development Workflow
 
@@ -141,12 +164,20 @@ See [implementation-plan.md](./implementation-plan.md) for details.
 | Method | Path | Auth | Description |
 |--------|------|:----:|-------------|
 | `GET` | `/health` | — | Health check |
+| `POST` | `/api/v1/auth/login` | — | Sign in; returns JWT + user |
+| `POST` | `/api/v1/auth/register` | — | Register as Customer or Agent |
+| `GET` | `/api/v1/auth/me` | ✓ | Current authenticated user |
 | `GET` | `/api/v1/tickets` | ✓ | List tickets (search, filter, paginate) |
 | `POST` | `/api/v1/tickets` | ✓ | Create ticket |
 | `GET` | `/api/v1/tickets/:id` | ✓ | Ticket detail with comments |
 | `PATCH` | `/api/v1/tickets/:id` | ✓ | Update ticket |
 | `POST` | `/api/v1/tickets/:id/comments` | ✓ | Add comment |
-| `GET` | `/api/v1/users` | ✓ | List users (Agent/Admin) |
+| `GET` | `/api/v1/users` | ✓ | List users (Agent/Admin; active only) |
+| `GET` | `/api/v1/users/agents` | ✓ Admin | List active agents |
+| `POST` | `/api/v1/users/agents` | ✓ Admin | Create agent account |
+| `DELETE` | `/api/v1/users/agents/:id` | ✓ Admin | Deactivate agent; reassign open tickets |
+
+Protected routes accept `Authorization: Bearer <token>`. Integration tests may still use `X-User-Id` for convenience.
 
 Full contract: [api-contract.md](./api-contract.md)
 
@@ -161,6 +192,7 @@ npm run test         # Run all tests
 npm run test:coverage # Run all tests with coverage reports
 npm run test:api     # Run API tests only
 npm run test:web     # Run frontend tests only
+npm run db:generate  # Generate Prisma client (run after install or schema changes)
 npm run db:migrate   # Apply Prisma migrations
 npm run db:seed      # Seed development data
 npm run db:reset     # Reset DB (migrate + seed)
@@ -173,6 +205,7 @@ npm run db:reset     # Reset DB (migrate + seed)
 | [requirements-analysis.md](./requirements-analysis.md) | Functional/non-functional requirements, RBAC, state machine |
 | [acceptance-criteria.md](./acceptance-criteria.md) | Testable criteria AC-1 through AC-14 |
 | [design-notes.md](./design-notes.md) | Clean Architecture, folder structure, middleware pipeline |
+| [ui-flow.md](./ui-flow.md) | Routes, screens, role-based UI, auth flows |
 | [api-contract.md](./api-contract.md) | REST endpoints, DTOs, error codes |
 | [test-strategy.md](./test-strategy.md) | Test pyramid, fixtures, coverage targets |
 | [test-results.md](./test-results.md) | Test run summary and AC-13 verification |

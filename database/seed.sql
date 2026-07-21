@@ -1,5 +1,5 @@
 -- Reference seed data for Support Ticket Management System
--- Fixed UUIDs for stable X-User-Id demo and test fixtures
+-- Fixed UUIDs for stable test fixtures; passwords set via Prisma seed (password123)
 -- Phase 3: canonical seed is apps/api/prisma/seed.ts via Prisma Client
 -- Note: Ticket IDs use b000000x prefix, comment IDs use d000000x prefix
 --       (valid UUID hex; original t/cm prefixes are not valid for @db.Uuid)

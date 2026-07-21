@@ -109,14 +109,42 @@ Run `npm run test:web` for quick frontend-only verification; ensure `stms_test` 
 
 ---
 
+## Issue: Registration returns 500
+
+### Phase
+Post-MVP auth implementation
+
+### Problem
+`POST /api/v1/auth/register` returns `500 INTERNAL_SERVER_ERROR` with message "An unexpected error occurred".
+
+### Root Cause
+Database missing `is_active` column (migration not fully applied) while Prisma schema and code expect it. A stuck `prisma migrate dev` process can hold the advisory lock and block `migrate deploy`.
+
+### Final Fix
+1. Run `npm run db:generate`
+2. Apply migrations: `cd apps/api && npx prisma migrate deploy`
+3. If migrate hangs, stop orphaned `prisma migrate dev` / schema-engine processes and retry
+4. As last resort for dev only: `ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true;`
+
+### Preventive Measure
+Follow README installation steps in order; use `migrate deploy` in CI; document `JWT_SECRET` and migration troubleshooting in `database/setup-notes.md`.
+
+### Related Files
+- `apps/api/prisma/schema.prisma`
+- `apps/api/src/services/userAccount.service.ts`
+- `database/setup-notes.md`
+
+---
+
 ## Known Limitations (Not Bugs)
 
 | Item | Notes |
 |------|-------|
-| Demo auth (`X-User-Id`) | Not for production; middleware interface ready for JWT |
+| JWT in localStorage | Suitable for demo; use httpOnly cookies + refresh tokens for production |
 | No E2E tests | RTL + Supertest cover AC; browser E2E deferred |
 | No real-time updates | Polling/refetch via TanStack Query only |
 | Comment immutability | No edit/delete in MVP |
+| Agent removal is soft-delete | `isActive: false`; historical tickets/comments preserved |
 
 ---
 
@@ -127,4 +155,4 @@ Run `npm run test:web` for quick frontend-only verification; ensure `stms_test` 
 3. `npm test` — expect 95 passing
 4. `npm run test:coverage` — coverage dirs populated
 5. `npm run build` — api + web + shared compile
-6. Manual smoke: API on :3001, web on :5173, switch demo users
+6. Manual smoke: API on :3001, web on :5173; login, register, role-based ticket views; admin agent management

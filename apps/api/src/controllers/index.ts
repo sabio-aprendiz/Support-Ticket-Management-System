@@ -1,12 +1,10 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { CreateCommentInput, CreateTicketInput, ListTicketsQuery, ListUsersQuery, UpdateTicketInput } from '@stms/shared';
+import type { CreateCommentInput, CreateTicketInput, ListTicketsQuery, UpdateTicketInput } from '@stms/shared';
 import { CommentService } from '../services/comment.service.js';
 import { TicketService } from '../services/ticket.service.js';
-import { UserService } from '../services/user.service.js';
 
 const ticketService = new TicketService();
 const commentService = new CommentService();
-const userService = new UserService();
 
 export async function createTicket(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -53,11 +51,3 @@ export async function createComment(req: Request, res: Response, next: NextFunct
   }
 }
 
-export async function listUsers(req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    const result = await userService.list(req.user, req.query as unknown as ListUsersQuery);
-    res.status(200).json(result);
-  } catch (error) {
-    next(error);
-  }
-}
