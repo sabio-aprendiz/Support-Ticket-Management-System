@@ -185,3 +185,21 @@ flowchart LR
 | Shared schema drift | 2–4 | `packages/shared` from Phase 2 |
 | Test DB setup friction | 3, 5 | Document in `database/setup-notes.md` |
 | Session interruption | All | Commit at end of each phase |
+
+---
+
+## Phase 7: Live API Documentation ✅
+
+**Status:** Complete  
+**Goal:** Serve interactive OpenAPI/Swagger docs from the running API.
+
+### Deliverables
+- [x] OpenAPI 3.0.3 spec at `GET /api/docs/openapi.json` covering all `api-contract.md` endpoints
+- [x] Swagger UI at `GET /api/docs` (gated by `ENABLE_SWAGGER`, default on in non-production)
+- [x] Bearer JWT security scheme documented
+- [x] Integration tests in `apps/api/tests/integration/openapi.test.ts`
+- [x] README and `api-contract.md` updated
+
+### Implementation
+- `apps/api/src/openapi/` — `document.ts`, `schemas.ts`, `index.ts`
+- Dependency: `swagger-ui-express`

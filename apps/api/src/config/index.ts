@@ -14,6 +14,18 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
   JWT_SECRET: z.string().min(16).default('stms-dev-jwt-secret-change-in-production'),
+  ENABLE_SWAGGER: z
+    .union([z.boolean(), z.enum(['true', 'false'])])
+    .optional()
+    .transform((value) => {
+      if (value === true || value === 'true') {
+        return true;
+      }
+      if (value === false || value === 'false') {
+        return false;
+      }
+      return process.env.NODE_ENV !== 'production';
+    }),
 });
 
 export type Env = z.infer<typeof envSchema>;

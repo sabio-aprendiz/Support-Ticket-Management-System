@@ -357,7 +357,7 @@ GET  /health                 # Unversioned health check (no auth)
 | Customer status changes | `OPEN → CANCELLED` only | Per authorization matrix (OQ-2 resolved) |
 | Agent ticket scope | Any ticket | MVP simplicity (OQ-4 resolved) |
 | Priority filter | Included in API contract | Low cost; supports AC-3/4 combined queries (OQ-5 resolved) |
-| OpenAPI/Swagger | Documented in `api-contract.md` only | Serving Swagger UI deferred post-MVP (OQ-3) |
+| OpenAPI/Swagger | Live UI at `/api/docs`; spec at `/api/docs/openapi.json` |
 | Pagination | Offset-based (`page`, `limit`) | Simple; sufficient for MVP dataset sizes |
 
 ---
