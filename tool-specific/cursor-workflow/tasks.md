@@ -21,7 +21,8 @@
 ## Phase 3: Backend Implementation ✅
 
 - [x] Express server with layered architecture
-- [x] Auth middleware (`X-User-Id`)
+- [x] JWT authentication (login, register, `/auth/me`)
+- [x] Admin agent management (add/remove, ticket reassignment)
 - [x] Ticket, Comment, User endpoints
 - [x] State machine service (`TicketStatusService`)
 - [x] Prisma migrations and seed

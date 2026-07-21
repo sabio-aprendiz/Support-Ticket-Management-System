@@ -1,28 +1,44 @@
 # API Contract
 
-**Phase:** 2 — Architecture & Database Design  
-**Version:** 1.0  
+**Phase:** 2 — Architecture & Database Design (updated for auth & user management)  
+**Version:** 1.1  
 **Date:** 2026-07-21  
 **Status:** Complete
 
-REST API specification for the Support Ticket Management System. Base URL: `/api/v1`. All protected endpoints require the `X-User-Id` header.
+REST API specification for the Support Ticket Management System. Base URL: `/api/v1`. Protected endpoints require a valid JWT unless noted.
 
 ---
 
 ## 1. Authentication
 
+### 1.1 Production / UI auth (JWT)
+
 | Header | Required | Description |
 |--------|----------|-------------|
-| `X-User-Id` | Yes (protected routes) | UUID of a seeded user |
-| `Content-Type` | Yes (POST/PATCH) | `application/json` |
+| `Authorization` | Yes (protected routes) | `Bearer <jwt>` from login or register |
+| `Content-Type` | Yes (POST/PATCH/DELETE with body) | `application/json` |
 
-**Demo user IDs** (from seed):
+Tokens are signed with `JWT_SECRET` (see `apps/api/.env.example`). Default expiry: **24 hours**.
 
-| Role | ID | Name |
-|------|-----|------|
-| ADMIN | `a0000001-0001-4001-8001-000000000001` | Alex Admin |
-| AGENT | `a0000002-0002-4002-8002-000000000002` | Jordan Agent |
-| CUSTOMER | `c0000001-0001-4001-8001-000000000001` | Sam Customer |
+### 1.2 Test-only header
+
+| Header | Required | Description |
+|--------|----------|-------------|
+| `X-User-Id` | Integration tests only | UUID of a seeded user; bypasses JWT when no `Authorization` header is present |
+
+Do **not** use `X-User-Id` in production clients.
+
+### 1.3 Demo accounts (seed)
+
+Password for all seeded users: `password123`
+
+| Role | Email | ID |
+|------|-------|-----|
+| ADMIN | `alex.admin@stms.demo` | `a0000001-0001-4001-8001-000000000001` |
+| AGENT | `jordan.agent@stms.demo` | `a0000002-0002-4002-8002-000000000002` |
+| AGENT | `riley.agent@stms.demo` | `a0000003-0003-4003-8003-000000000003` |
+| CUSTOMER | `sam.customer@stms.demo` | `c0000001-0001-4001-8001-000000000001` |
+| CUSTOMER | `casey.customer@stms.demo` | `c0000002-0002-4002-8002-000000000002` |
 
 ---
 
@@ -48,9 +64,10 @@ All errors return:
 
 | Code | HTTP | Description | `details` shape |
 |------|------|-------------|-----------------|
-| `UNAUTHORIZED` | 401 | Missing or unknown `X-User-Id` | — |
+| `UNAUTHORIZED` | 401 | Missing/invalid token or inactive user | — |
 | `FORBIDDEN` | 403 | Authenticated but action not permitted | — |
 | `NOT_FOUND` | 404 | Resource does not exist | — |
+| `CONFLICT` | 409 | Duplicate email on register/create agent | — |
 | `VALIDATION_ERROR` | 400 | Request validation failed | `[{ "path": "field", "message": "..." }]` |
 | `INVALID_STATUS_TRANSITION` | 422 | State machine rejected transition | `{ "currentStatus", "requestedStatus", "allowedTransitions" }` |
 
@@ -328,17 +345,177 @@ Default for assignment UI: `?role=AGENT,ADMIN`
 
 ---
 
+### 5.8 Login
+
+| | |
+|---|---|
+| **Method / Path** | `POST /api/v1/auth/login` |
+| **Auth** | None |
+
+**Request Body:**
+
+```json
+{
+  "email": "string (email, required)",
+  "password": "string (required)"
+}
+```
+
+**Response `200`:**
+
+```json
+{
+  "token": "jwt-string",
+  "user": "UserSummary"
+}
+```
+
+**Errors:** `401` (invalid credentials or inactive account)
+
+---
+
+### 5.9 Register
+
+| | |
+|---|---|
+| **Method / Path** | `POST /api/v1/auth/register` |
+| **Auth** | None |
+
+**Request Body:**
+
+```json
+{
+  "name": "string (1–100 chars, required)",
+  "email": "string (email, required)",
+  "password": "string (min 8 chars, required)",
+  "role": "CUSTOMER | AGENT"
+}
+```
+
+`ADMIN` self-registration is not allowed.
+
+**Response `201`:** Same shape as login (`token` + `user`).
+
+**Errors:** `400` (validation), `409` (email already registered)
+
+---
+
+### 5.10 Get Current User
+
+| | |
+|---|---|
+| **Method / Path** | `GET /api/v1/auth/me` |
+| **Auth** | Required |
+
+**Response `200`:** `UserSummary`
+
+**Errors:** `401`
+
+---
+
+### 5.11 List Agents (Admin)
+
+| | |
+|---|---|
+| **Method / Path** | `GET /api/v1/users/agents` |
+| **Auth** | Required (Admin only) |
+
+Returns active agents only (`isActive: true`).
+
+**Response `200`:**
+
+```json
+{
+  "data": [ "UserSummary" ]
+}
+```
+
+**Errors:** `401`, `403`
+
+---
+
+### 5.12 Create Agent (Admin)
+
+| | |
+|---|---|
+| **Method / Path** | `POST /api/v1/users/agents` |
+| **Auth** | Required (Admin only) |
+
+**Request Body:**
+
+```json
+{
+  "name": "string (1–100 chars, required)",
+  "email": "string (email, required)",
+  "password": "string (min 8 chars, required)"
+}
+```
+
+**Response `201`:** `UserSummary` with `role: AGENT`
+
+**Errors:** `400`, `401`, `403`, `409` (duplicate email)
+
+---
+
+### 5.13 Remove Agent (Admin)
+
+| | |
+|---|---|
+| **Method / Path** | `DELETE /api/v1/users/agents/:id` |
+| **Auth** | Required (Admin only) |
+
+Deactivates the agent (`isActive: false`). Does not hard-delete (preserves ticket/comment history).
+
+**Request Body:**
+
+```json
+{
+  "reassignStrategy": "distribute | unassign"
+}
+```
+
+| Strategy | Behavior for `OPEN` and `IN_PROGRESS` tickets assigned to the agent |
+|----------|---------------------------------------------------------------------|
+| `distribute` (default) | Round-robin assign equally among remaining active agents; if none remain, tickets become unassigned |
+| `unassign` | Set `assignedTo` to `null` for admin to reassign manually later |
+
+Resolved, closed, and cancelled tickets keep their historical assignee.
+
+**Response `200`:**
+
+```json
+{
+  "removedAgentId": "uuid",
+  "reassignment": {
+    "strategy": "distribute",
+    "ticketsAffected": 2,
+    "ticketsReassigned": 2,
+    "ticketsUnassigned": 0
+  }
+}
+```
+
+**Errors:** `400` (invalid id, already inactive, cannot remove self), `401`, `403`, `404`
+
+---
+
 ## 6. Endpoint Summary Table
 
-| Method | Path | Auth | AC |
-|--------|------|:----:|-----|
-| `GET` | `/health` | — | — |
+| Method | Path | Auth | Description |
+|--------|------|:----:|-------------|
+| `GET` | `/health` | — | Health check |
+| `POST` | `/api/v1/auth/login` | — | Login |
+| `POST` | `/api/v1/auth/register` | — | Register |
+| `GET` | `/api/v1/auth/me` | ✓ | Current user |
 | `GET` | `/api/v1/tickets` | ✓ | AC-2, AC-3, AC-4 |
 | `POST` | `/api/v1/tickets` | ✓ | AC-1 |
 | `GET` | `/api/v1/tickets/:id` | ✓ | AC-10 |
 | `PATCH` | `/api/v1/tickets/:id` | ✓ | AC-5, AC-6, AC-7, AC-8 |
 | `POST` | `/api/v1/tickets/:id/comments` | ✓ | AC-9 |
-| `GET` | `/api/v1/users` | ✓ | AC-7 |
+| `GET` | `/api/v1/users` | ✓ | AC-7 (assignment dropdown) |
+| `GET` | `/api/v1/users/agents` | ✓ Admin | List agents |
+| `POST` | `/api/v1/users/agents` | ✓ Admin | Create agent |
+| `DELETE` | `/api/v1/users/agents/:id` | ✓ Admin | Remove agent |
 
 ---
 
@@ -347,11 +524,12 @@ Default for assignment UI: `?role=AGENT,ADMIN`
 | Status | When |
 |--------|------|
 | `200` | Successful GET, PATCH |
-| `201` | Successful POST (create ticket, add comment) |
+| `201` | Successful POST (create ticket, comment, register, create agent) |
 | `400` | Validation error (body, query, path) |
 | `401` | Missing/invalid authentication |
 | `403` | RBAC denial |
 | `404` | Resource not found |
+| `409` | Conflict (duplicate email) |
 | `422` | Invalid status transition |
 | `500` | Unhandled server error |
 

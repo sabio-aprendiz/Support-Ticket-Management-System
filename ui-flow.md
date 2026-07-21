@@ -1,7 +1,7 @@
 # UI Flow
 
-**Phase:** 2 — Architecture & Database Design  
-**Version:** 1.0  
+**Phase:** 2 — Architecture & Database Design (updated for auth & user management)  
+**Version:** 1.1  
 **Date:** 2026-07-21  
 **Status:** Complete
 
@@ -19,7 +19,8 @@ Frontend route map, screen descriptions, component hierarchy, and role-based vis
 | Routing | React Router v6 |
 | Server State | TanStack Query |
 | Forms | React Hook Form + Zod (shared schemas) |
-| API Client | `fetch` wrapper with `X-User-Id` header |
+| API Client | `fetch` wrapper with `Authorization: Bearer <token>` |
+| Auth state | `AuthContext` — JWT in `localStorage`, `/auth/me` on load |
 
 ---
 
@@ -27,13 +28,32 @@ Frontend route map, screen descriptions, component hierarchy, and role-based vis
 
 | Path | Screen | Auth | Roles |
 |------|--------|:----:|-------|
-| `/` | Redirect → `/tickets` | — | All |
-| `/tickets` | Ticket List | Demo user selected | All |
-| `/tickets/new` | Create Ticket | Demo user selected | All |
-| `/tickets/:id` | Ticket Detail | Demo user selected | All (scoped by API) |
+| `/login` | Login | Public | — |
+| `/register` | Register | Public | — |
+| `/` | Redirect → `/tickets` | ✓ | All |
+| `/tickets` | Ticket List | ✓ | All (scoped by API) |
+| `/tickets/new` | Create Ticket | ✓ | All |
+| `/tickets/:id` | Ticket Detail | ✓ | All (scoped by API) |
+| `/agents` | Agent Management | ✓ | Admin only |
 | `*` | Not Found (404 page) | — | All |
 
-No login screen in MVP. Identity is selected via the **User Switcher** in the app header.
+Unauthenticated users are redirected to `/login`. The `/agents` route is wrapped in `AdminRoute` and redirects non-admins to `/tickets`.
+
+---
+
+## 2.1 Auth Flow
+
+```mermaid
+flowchart TD
+  Start([App Load]) --> Token{JWT in localStorage?}
+  Token -->|No| Login[/login]
+  Token -->|Yes| Me[GET /auth/me]
+  Me -->|200| App[Protected routes]
+  Me -->|401| Login
+  Login -->|Success| App
+  Register[/register] -->|Success| App
+  App --> Logout[Log out clears token → /login]
+```
 
 ---
 
@@ -43,13 +63,14 @@ No login screen in MVP. Identity is selected via the **User Switcher** in the ap
 
 ```mermaid
 flowchart LR
-  Start([App Load]) --> Switcher[User Switcher]
-  Switcher --> List[Ticket List /tickets]
+  Start([Authenticated]) --> List[Ticket List /tickets]
   List -->|Click ticket| Detail[Ticket Detail /tickets/:id]
   List -->|New Ticket btn| Create[Create Ticket /tickets/new]
   Create -->|Submit success| Detail
   Create -->|Cancel| List
   Detail -->|Back| List
+  List -->|Admin nav| Agents[Agents /agents]
+  Agents -->|Add/remove| Agents
 ```
 
 ### 3.2 Create Ticket Flow
@@ -76,7 +97,7 @@ sequenceDiagram
       API-->>F: VALIDATION_ERROR details
       F-->>U: Map errors to fields
     else 401
-      F-->>U: Error alert — select a user
+      F-->>U: Error alert — sign in again
     end
   end
 ```
@@ -100,15 +121,42 @@ flowchart TD
 
 ## 4. Screen Specifications
 
-### 4.1 App Layout (all screens)
+### 4.1 App Layout (authenticated screens)
 
-**Components:** `AppLayout`, `Header`, `UserSwitcher`
+**Components:** `AppLayout`, `ProtectedRoute`, `AdminRoute`
 
-- MUI `AppBar` with app title and navigation links (Tickets, New Ticket)
-- **User Switcher:** Dropdown of seeded users (Admin, Agents, Customers). Selection stored in `UserContext` and sent as `X-User-Id` on every API call.
+- MUI `AppBar` with app title and navigation links (Tickets, New Ticket; **Agents** for Admin)
+- Header shows signed-in user name, email, role chip, and **Log out**
 - Responsive: drawer navigation on mobile (`< md` breakpoint)
 
-### 4.2 Ticket List (`/tickets`)
+### 4.2 Login (`/login`)
+
+**Page:** `LoginPage`
+
+- Email + password form
+- Link to `/register`
+- Demo account quick-fill buttons (seed users; password `password123`)
+- Redirects to prior route or `/tickets` on success
+
+### 4.3 Register (`/register`)
+
+**Page:** `RegisterPage`
+
+- Name, email, password, confirm password, account type (Customer or Agent)
+- Link to `/login`
+- Auto-login on success → `/tickets`
+
+### 4.4 Agent Management (`/agents`)
+
+**Page:** `AgentsPage` (Admin only)
+
+- Table of active agents
+- **Add agent** dialog (name, email, temporary password)
+- **Remove agent** dialog with reassignment strategy:
+  - **Distribute** — open/in-progress tickets split among remaining agents
+  - **Unassign** — tickets move to unassigned for manual reassignment
+
+### 4.5 Ticket List (`/tickets`)
 
 **Page:** `TicketListPage`  
 **Components:** `TicketList`, `TicketListFilters`, `TicketCard`, `LoadingSkeleton`, `EmptyState`, `ErrorAlert`
@@ -180,6 +228,9 @@ Actions: **Submit** (primary), **Cancel** (navigate back to list).
 ```mermaid
 flowchart TB
   subgraph pages [Pages]
+    LoginP[LoginPage]
+    RegP[RegisterPage]
+    AgentsP[AgentsPage]
     TLP[TicketListPage]
     TDP[TicketDetailPage]
     CTP[CreateTicketPage]
@@ -187,8 +238,8 @@ flowchart TB
 
   subgraph layout [Layout]
     AL[AppLayout]
-    H[Header]
-    US[UserSwitcher]
+    PR[ProtectedRoute]
+    AR[AdminRoute]
   end
 
   subgraph tickets [Tickets]
@@ -212,12 +263,13 @@ flowchart TB
   end
 
   subgraph context [Context / Hooks]
-    UC[UserContext]
-    CU[useCurrentUser]
+    AC[AuthContext]
+    UC[useAuth]
     UR[useRole]
   end
 
-  AL --> H --> US
+  PR --> AL
+  AR --> AgentsP
   AL --> UC
   TLP --> TL --> TC
   TLP --> TLF
@@ -247,7 +299,9 @@ flowchart TB
 | Add comment | Own tickets | ✓ | ✓ |
 | Assignee filter | ✗ | ✓ | ✓ |
 | Priority filter | ✗ | ✓ | ✓ |
-| User switcher (demo) | ✓ | ✓ | ✓ |
+| User switcher (demo) | ✗ | ✗ | ✗ |
+| Login / register | Public routes | Public routes | Public routes |
+| Manage agents (`/agents`) | ✗ | ✗ | ✓ |
 
 **Implementation:** `useRole()` hook returns `{ isCustomer, isAgent, isAdmin }`. Components conditionally render controls. Server enforces RBAC regardless — hidden UI is not a security boundary.
 
@@ -276,12 +330,16 @@ flowchart TB
 | `['tickets', filters]` | `GET /api/v1/tickets` | TicketListPage |
 | `['ticket', id]` | `GET /api/v1/tickets/:id` | TicketDetailPage |
 | `['users', { role }]` | `GET /api/v1/users` | AssigneeSelect |
+| `['agents']` | `GET /api/v1/users/agents` | AgentsPage |
 
 | Mutation | Endpoint | Invalidates |
 |----------|----------|-------------|
+| `login` / `register` | `POST /api/v1/auth/login` or `/register` | Sets token; invalidates all queries |
 | `createTicket` | `POST /api/v1/tickets` | `['tickets']` |
 | `updateTicket` | `PATCH /api/v1/tickets/:id` | `['ticket', id]`, `['tickets']` |
 | `addComment` | `POST /api/v1/tickets/:id/comments` | `['ticket', id]` |
+| `createAgent` | `POST /api/v1/users/agents` | `['agents']`, `['users']` |
+| `removeAgent` | `DELETE /api/v1/users/agents/:id` | `['agents']`, `['users']`, `['tickets']` |
 
 ---
 

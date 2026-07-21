@@ -141,7 +141,7 @@ export class TicketService {
       if (input.assignedTo === null) {
         updateData.assignedToId = null;
       } else {
-        const assignee = await this.userRepo.findById(input.assignedTo);
+    const assignee = await this.userRepo.findById(input.assignedTo);
         if (!assignee) {
           throw new ValidationError('Request validation failed', [
             { path: 'assignedTo', message: 'Assignee user not found' },

@@ -16,19 +16,19 @@ export class ApiError extends Error {
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3001/api/v1';
 
-export type GetUserId = () => string | null;
+export type GetAccessToken = () => string | null;
 
 export async function apiRequest<T>(
   path: string,
-  getUserId: GetUserId,
+  getAccessToken: GetAccessToken,
   options: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
   headers.set('Content-Type', 'application/json');
 
-  const userId = getUserId();
-  if (userId) {
-    headers.set('X-User-Id', userId);
+  const token = getAccessToken();
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
   }
 
   const response = await fetch(`${API_BASE_URL}${path}`, {

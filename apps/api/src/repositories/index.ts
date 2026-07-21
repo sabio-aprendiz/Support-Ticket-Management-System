@@ -33,9 +33,12 @@ export class UserRepository {
     });
   }
 
-  async findMany(filters?: { roles?: Role[] }) {
+  async findMany(filters?: { roles?: Role[]; activeOnly?: boolean }) {
     return prisma.user.findMany({
-      where: filters?.roles ? { role: { in: filters.roles } } : undefined,
+      where: {
+        ...(filters?.roles ? { role: { in: filters.roles } } : {}),
+        ...(filters?.activeOnly !== false ? { isActive: true } : {}),
+      },
       select: userSummarySelect,
       orderBy: { name: 'asc' },
     });

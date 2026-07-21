@@ -6,7 +6,18 @@ import { ThemeProvider } from '@mui/material';
 import { theme } from '@/theme';
 import { AuthProvider } from '@/context/AuthContext';
 import { ApiProvider } from '@/context/ApiContext';
-import { AUTH_STORAGE_KEY, DEFAULT_USER_ID } from '@/constants/demoUsers';
+import { mockAdmin, mockCustomer } from './mocks';
+
+const USERS_BY_ID = {
+  [mockAdmin.id]: mockAdmin,
+  [mockCustomer.id]: mockCustomer,
+  'a0000002-0002-4002-8002-000000000002': {
+    id: 'a0000002-0002-4002-8002-000000000002',
+    name: 'Jordan Agent',
+    email: 'jordan.agent@stms.demo',
+    role: 'AGENT' as const,
+  },
+};
 
 interface RenderAppOptions extends Omit<RenderOptions, 'wrapper'> {
   userId?: string;
@@ -15,9 +26,9 @@ interface RenderAppOptions extends Omit<RenderOptions, 'wrapper'> {
 
 export function renderWithProviders(
   ui: ReactElement,
-  { userId = DEFAULT_USER_ID, initialRoute = '/', ...options }: RenderAppOptions = {},
+  { userId = mockAdmin.id, initialRoute = '/', ...options }: RenderAppOptions = {},
 ) {
-  localStorage.setItem(AUTH_STORAGE_KEY, userId);
+  const currentUser = USERS_BY_ID[userId as keyof typeof USERS_BY_ID] ?? mockAdmin;
 
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -31,7 +42,7 @@ export function renderWithProviders(
       <QueryClientProvider client={queryClient}>
         <ThemeProvider theme={theme}>
           <MemoryRouter initialEntries={[initialRoute]}>
-            <AuthProvider>
+            <AuthProvider testOverrides={{ currentUser }}>
               <ApiProvider>{children}</ApiProvider>
             </AuthProvider>
           </MemoryRouter>

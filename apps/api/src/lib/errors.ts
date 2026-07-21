@@ -35,6 +35,12 @@ export class AppError extends Error {
   }
 }
 
+export class ConflictError extends AppError {
+  constructor(message = 'Resource already exists') {
+    super('CONFLICT', message, 409);
+  }
+}
+
 export class UnauthorizedError extends AppError {
   constructor(message = 'Authentication required') {
     super('UNAUTHORIZED', message, 401);
