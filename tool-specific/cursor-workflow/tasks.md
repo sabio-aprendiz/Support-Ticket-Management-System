@@ -62,3 +62,11 @@
 - [x] Finalize README setup instructions and MIT LICENSE
 - [x] `candidate-info.md` submission notes updated
 - [x] AC-14 verification complete
+
+## Next Iteration: Live API Documentation (Swagger / OpenAPI) ✅
+
+- [x] OpenAPI 3.0.3 spec for all `/api/v1` endpoints (auth, tickets, users, agents)
+- [x] Swagger UI at `GET /api/docs` (gated by `ENABLE_SWAGGER`)
+- [x] Bearer JWT security scheme in spec
+- [x] Integration tests (`openapi.test.ts`)
+- [x] README and `api-contract.md` updated

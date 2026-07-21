@@ -107,6 +107,7 @@ npm run dev:web
 ```
 
 The API runs at `http://localhost:3001`. Health check: `GET /health`.  
+API documentation (Swagger UI): `http://localhost:3001/api/docs` (when `ENABLE_SWAGGER=true`, default in development).  
 The web app runs at `http://localhost:5173`. Sign in at `/login` or register at `/register`.
 
 ### Troubleshooting
@@ -144,6 +145,7 @@ npm run test:coverage
 | `LOG_LEVEL` | api | `info` | Log verbosity |
 | `CORS_ORIGIN` | api | `http://localhost:5173` | Allowed frontend origin |
 | `JWT_SECRET` | api | `stms-dev-jwt-secret-change-in-production` | Secret for signing auth tokens (min 16 chars; **change in production**) |
+| `ENABLE_SWAGGER` | api | `true` in dev, `false` in prod | Serve Swagger UI at `/api/docs` |
 | `VITE_API_BASE_URL` | web | `http://localhost:3001/api/v1` | API base URL |
 
 ## Development Workflow
@@ -164,6 +166,8 @@ See [implementation-plan.md](./implementation-plan.md) for details.
 | Method | Path | Auth | Description |
 |--------|------|:----:|-------------|
 | `GET` | `/health` | — | Health check |
+| `GET` | `/api/docs` | — | Swagger UI (when `ENABLE_SWAGGER=true`) |
+| `GET` | `/api/docs/openapi.json` | — | OpenAPI 3.0 JSON spec |
 | `POST` | `/api/v1/auth/login` | — | Sign in; returns JWT + user |
 | `POST` | `/api/v1/auth/register` | — | Register as Customer or Agent |
 | `GET` | `/api/v1/auth/me` | ✓ | Current authenticated user |
@@ -220,3 +224,9 @@ npm run db:reset     # Reset DB (migrate + seed)
 ## License
 
 [MIT](./LICENSE) — see [LICENSE](./LICENSE) for details.
+
+## Roadmap (Next Iteration)
+
+| Item | Status |
+|------|--------|
+| **Swagger / OpenAPI** | ✅ Served at `/api/docs` — see [implementation-plan.md](./implementation-plan.md) Phase 7 |

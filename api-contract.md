@@ -7,6 +7,8 @@
 
 REST API specification for the Support Ticket Management System. Base URL: `/api/v1`. Protected endpoints require a valid JWT unless noted.
 
+> **Live docs:** Interactive Swagger UI at [http://localhost:3001/api/docs](http://localhost:3001/api/docs) when `ENABLE_SWAGGER=true` (default in development). Raw spec: `GET /api/docs/openapi.json`.
+
 ---
 
 ## 1. Authentication

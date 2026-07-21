@@ -288,7 +288,7 @@ erDiagram
 - Comment edit/delete
 - Ticket reopen from `CLOSED` or `CANCELLED`
 - File uploads
-- Swagger UI deployment (contract may be drafted in Phase 2; serving docs is optional)
+- Swagger UI deployment (contract in [api-contract.md](./api-contract.md); **live docs planned** — see [implementation-plan.md](./implementation-plan.md) Phase 7)
 
 ---
 
@@ -311,7 +311,7 @@ erDiagram
 |---|----------|----------------|
 | OQ-1 | API route prefix: `/api/v1/tickets` vs `/tickets`? | Use `/api/v1` for versioning headroom |
 | OQ-2 | Can Customers cancel own `OPEN` tickets? | **Yes** — aligns with `OPEN → CANCELLED` |
-| OQ-3 | Swagger generation: `swagger-jsdoc` vs hand-written OpenAPI YAML? | Hand-written YAML in `api-contract.md` first; codegen optional |
+| OQ-3 | Swagger generation | **Resolved:** OpenAPI 3.0 spec served at `/api/docs/openapi.json`; Swagger UI at `/api/docs`. Source: `apps/api/src/openapi/document.ts` (aligned with `api-contract.md`). |
 | OQ-4 | Should Agents update tickets they are not assigned to? | **Yes** for MVP — any Agent may work any ticket |
 | OQ-5 | Include priority filter in MVP? | Implement if time permits after core AC pass |
 | OQ-6 | Exact error `details` shape for Zod validation failures? | Array of `{ path, message }` objects |
