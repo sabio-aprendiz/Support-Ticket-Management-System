@@ -4,48 +4,60 @@
 
 - [x] Create `requirements-analysis.md`
 - [x] Create `acceptance-criteria.md`
-- [x] Create `ai-prompts/planning.md` (P001–P003)
+- [x] Create `ai-prompts/planning.md` (P001–P005)
 - [x] Scaffold repository structure
 - [x] Initialize monorepo `package.json` and `.gitignore`
-- [x] Git commit Phase 1 deliverables
 
-## Phase 2: Architecture & Database Design
+## Phase 2: Architecture & Database Design ✅
 
-- [ ] `design-notes.md` — architecture layers and folder structure
-- [ ] `data-model.md` + Prisma schema
-- [ ] `database/schema.sql`, `seed.sql`, `setup-notes.md`
-- [ ] `api-contract.md` — REST endpoints and DTOs
-- [ ] `ui-flow.md` — routes and screens
-- [ ] `test-strategy.md` — test pyramid and fixtures
-- [ ] `packages/shared` — Zod schemas and enums
-- [ ] P004 in `ai-prompts/design.md`
+- [x] `design-notes.md` — architecture layers and folder structure
+- [x] `data-model.md` + reference Prisma schema
+- [x] `database/schema.sql`, `seed.sql`, `setup-notes.md`
+- [x] `api-contract.md` — REST endpoints and DTOs
+- [x] `ui-flow.md` — routes and screens
+- [x] `test-strategy.md` — test pyramid and fixtures
+- [x] P002 in `ai-prompts/design.md`
 
-## Phase 3: Backend Implementation
+## Phase 3: Backend Implementation ✅
 
-- [ ] Express server with layered architecture
-- [ ] Auth middleware (`X-User-Id`)
-- [ ] Ticket, Comment, User endpoints
-- [ ] State machine service
-- [ ] Prisma migrations and seed
-- [ ] Integration tests (AC-1 through AC-11)
+- [x] Express server with layered architecture
+- [x] Auth middleware (`X-User-Id`)
+- [x] Ticket, Comment, User endpoints
+- [x] State machine service (`TicketStatusService`)
+- [x] Prisma migrations and seed
+- [x] `packages/shared` — Zod schemas, enums, `ALLOWED_TRANSITIONS`
+- [x] Integration tests (AC-1 through AC-11) — 83 tests passing
+- [x] P003 in `ai-prompts/implementation.md`
 
-## Phase 4: Frontend Implementation
+## Phase 4: Frontend Implementation ✅
 
-- [ ] React app with MUI
-- [ ] Ticket list, detail, create/edit forms
-- [ ] Role-based UI controls
-- [ ] TanStack Query integration
-- [ ] UX states (loading, error, empty)
+- [x] React app with MUI (Vite + TypeScript)
+- [x] Ticket list, detail, create forms
+- [x] Role-based UI controls (Customer vs Agent/Admin)
+- [x] TanStack Query integration
+- [x] UX states (loading, error, empty, snackbars, confirm dialogs)
+- [x] RTL tests (12 tests) — AC-12
+- [x] P004 in `ai-prompts/implementation.md`
 
-## Phase 5: Testing & Debugging
+## Phase 5: Testing & Debugging ✅
 
-- [ ] Full test suites (backend + frontend)
-- [ ] Coverage report in `test-results.md`
-- [ ] Document issues in `debugging-notes.md`
+- [x] Backend integration + state machine + validation tests (81 tests)
+- [x] Frontend RTL tests (12 tests)
+- [x] Vitest coverage config (`npm run test:coverage`)
+- [x] Coverage documented in `test-results.md`
+- [x] `debugging-notes.md` — DBG-001 through DBG-004
+- [x] CI workflow `.github/workflows/ci.yml`
+- [x] P005 in `ai-prompts/testing.md`
 
-## Phase 6: Review & Documentation
+## Phase 6: Review & Documentation ✅
 
-- [ ] Code review in `code-review-notes.md`
-- [ ] Fixes in `review-fixes.md`
-- [ ] Reflection, PR description, AI usage summary
-- [ ] Finalize README setup instructions
+- [x] Code review in `code-review-notes.md` (CR-001 through CR-008)
+- [x] Fixes in `review-fixes.md` (doc fixes only; no app code changes)
+- [x] `reflection.md` — honest AI-assisted development reflection
+- [x] `pr-description.md` — PR-ready summary
+- [x] `final-ai-usage-summary.md` — complete AI workflow (P001–P007)
+- [x] P006 in `ai-prompts/code-review.md`
+- [x] P007 in `ai-prompts/documentation.md`
+- [x] Finalize README setup instructions and MIT LICENSE
+- [x] `candidate-info.md` submission notes updated
+- [x] AC-14 verification complete

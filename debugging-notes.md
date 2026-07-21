@@ -1,46 +1,130 @@
 # Debugging Notes
 
-Template for documenting issues encountered during development.
+Issues encountered and resolved during Phases 3–5 of the Support Ticket Management System.
 
 ---
 
-## Issue Template
-
-### Issue ID
-DBG-XXX
+## DBG-001 — Invalid UUID Prefixes in Seed Data
 
 ### Date
-YYYY-MM-DD
+2026-07-21
 
 ### Phase
-_[Planning / Design / Implementation / Testing]_
+Implementation (Phase 3)
 
 ### Problem
-_Describe the observed behavior._
+Prisma seed failed when ticket/comment IDs used non-UUID prefixes (`t0000001`, `cm000001`).
 
 ### Root Cause
-_What actually caused the issue._
-
-### AI Suggestion
-_What the AI recommended._
-
-### Why It Failed
-_Why the AI suggestion did not work (if applicable)._
+PostgreSQL `@db.Uuid` columns require valid UUID v4 format.
 
 ### Final Fix
-_The solution that resolved the issue._
-
-### Preventive Measure
-_How to avoid this in the future._
+Updated seed IDs to valid UUID prefixes (`b0000001-…`, `d0000001-…`). Documented in `database/seed.sql`.
 
 ### Related Files
-- _file paths_
-
-### Git Commit
-_commit hash_
+- `apps/api/prisma/seed.ts`
+- `database/seed.sql`
 
 ---
 
-## Issues
+## DBG-002 — Prisma Shadow Database Permission
 
-_No issues recorded yet. Issues will be documented during Phases 3–5._
+### Date
+2026-07-21
+
+### Phase
+Implementation (Phase 3)
+
+### Problem
+`prisma migrate dev` failed with permission error creating shadow database.
+
+### Root Cause
+PostgreSQL user `stms` lacked `CREATEDB` privilege required for Prisma migrate dev shadow DB.
+
+### Final Fix
+Grant `CREATEDB` to `stms` user. Documented in `database/setup-notes.md`.
+
+```sql
+ALTER USER stms CREATEDB;
+```
+
+### Related Files
+- `database/setup-notes.md`
+
+---
+
+## DBG-003 — Phase 5 Subagent Resource Exhausted
+
+### Date
+2026-07-21
+
+### Phase
+Testing (Phase 5)
+
+### Problem
+Background subagent for Phase 5 testing failed with `resource_exhausted` before completing deliverables.
+
+### Root Cause
+Session/token limits during long-running test + coverage execution.
+
+### Final Fix
+Parent agent completed Phase 5 manually: Vitest coverage config, `test:coverage` script, CI workflow, `test-results.md`, and this file.
+
+### Preventive Measure
+Commit at end of each phase; keep Phase 5 scope focused (coverage config + docs, not large test rewrites).
+
+### Related Files
+- `apps/api/vitest.config.ts`
+- `apps/web/vitest.config.ts`
+- `packages/shared/vitest.config.ts`
+- `.github/workflows/ci.yml`
+- `test-results.md`
+
+---
+
+## DBG-004 — API Tests Require Running PostgreSQL
+
+### Date
+2026-07-21
+
+### Phase
+Testing (Phase 5)
+
+### Problem
+`npm test` at workspace root hangs or fails when `stms_test` database is unavailable.
+
+### Root Cause
+API integration tests use real Prisma + PostgreSQL (by design per test-strategy.md).
+
+### Final Fix
+Document test DB requirement. Frontend tests (`npm run test:web`) run without backend. CI uses PostgreSQL service container.
+
+### Preventive Measure
+Run `npm run test:web` for quick frontend-only verification; ensure `stms_test` exists before full suite.
+
+### Related Files
+- `database/setup-notes.md`
+- `apps/api/tests/globalSetup.ts`
+- `.github/workflows/ci.yml`
+
+---
+
+## Known Limitations (Not Bugs)
+
+| Item | Notes |
+|------|-------|
+| Demo auth (`X-User-Id`) | Not for production; middleware interface ready for JWT |
+| No E2E tests | RTL + Supertest cover AC; browser E2E deferred |
+| No real-time updates | Polling/refetch via TanStack Query only |
+| Comment immutability | No edit/delete in MVP |
+
+---
+
+## Verification Steps (Phase 5)
+
+1. `npm install` at repo root
+2. Create `stms_test` database (see `database/setup-notes.md`)
+3. `npm test` — expect 95 passing
+4. `npm run test:coverage` — coverage dirs populated
+5. `npm run build` — api + web + shared compile
+6. Manual smoke: API on :3001, web on :5173, switch demo users

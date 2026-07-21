@@ -223,10 +223,10 @@ Each criterion is **testable**, maps to functional/non-functional requirements i
 |---|-------------|--------------|
 | AC-14.1 | All mandated repo files exist | Manual checklist against project spec |
 | AC-14.2 | Phase 1 docs complete | `requirements-analysis.md`, `acceptance-criteria.md` are non-placeholder |
-| AC-14.3 | Prompt history | `ai-prompts/planning.md` contains P001–P003 |
-| AC-14.4 | README setup | README includes tech stack, monorepo structure, env var placeholders, migrate/seed/run instructions (stubs OK for Phase 3+) |
+| AC-14.3 | Prompt history | `ai-prompts/planning.md` contains P001 entry for requirement analysis session |
+| AC-14.4 | README setup | README includes tech stack, monorepo structure, env vars, migrate/seed/run instructions, and API endpoint table |
 | AC-14.5 | Implementation plan | `implementation-plan.md` outlines Phases 1–6 |
-| AC-14.6 | Phase 2 stubs | `design-notes.md`, `api-contract.md`, `data-model.md`, `ui-flow.md`, `test-strategy.md` marked as pending Phase 2 |
+| AC-14.6 | Phase 2 design docs | `design-notes.md`, `api-contract.md`, `data-model.md`, `ui-flow.md`, `test-strategy.md` are complete (non-placeholder) |
 
 ---
 
