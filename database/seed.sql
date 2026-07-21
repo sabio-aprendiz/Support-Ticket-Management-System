@@ -1,0 +1,3 @@
+-- seed.sql
+-- Pending Phase 2: Reference seed data for User, Ticket, Comment tables.
+-- Actual seed will be implemented via Prisma seed script in apps/api.

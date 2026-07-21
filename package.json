@@ -1,0 +1,30 @@
+{
+  "name": "support-ticket-management-system",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Support Ticket Management System — monorepo with Express API and React web app",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "clean": "npm run clean --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "keywords": [
+    "support-ticket",
+    "monorepo",
+    "typescript",
+    "express",
+    "react",
+    "prisma"
+  ],
+  "license": "UNLICENSED"
+}

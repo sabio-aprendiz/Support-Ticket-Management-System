@@ -1,0 +1,3 @@
+-- schema.sql
+-- Pending Phase 2: Reference SQL generated from Prisma schema.
+-- See data-model.md and apps/api/prisma/schema.prisma (Phase 2).
